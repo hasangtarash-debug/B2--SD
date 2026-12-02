@@ -528,7 +528,7 @@ function viewDay(day){
 }
 
 // ---------- Karten
-function catCards(c){return CARDS.filter(x=>x.c===c)}
+function catCards(c){return CARDS.filter(x=>x.c===c).sort((a,b)=>(a.o!=null&&b.o!=null)?a.o-b.o:0)}
 const unlockedCards=()=>CARDS.filter(x=>!catLocked(x.c));
 const dueList=()=>unlockedCards().filter(x=>isDue(x.id)).sort((a,b)=>box(a.id)-box(b.id)).map(x=>x.id);
 function progressCards(){const u=unlockedCards();return [u.filter(x=>isKnown(x.id)).length,u.length]}
@@ -769,7 +769,7 @@ function viewSettings(){
   +'<div class="card"><h3>Fortschritt sichern</h3><div class="muted">Safari kann Daten löschen. Kopiere diesen Text als Sicherung (z. B. in Notizen) und füge ihn bei Bedarf wieder ein.</div><button class="btn" id="exp">Sicherung kopieren</button><textarea id="imp" rows="2" placeholder="Sicherung hier einfügen" style="margin-top:8px;width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px"></textarea><button class="btn" id="impb">Sicherung wiederherstellen</button><div class="muted" id="bm" style="margin-top:6px"></div></div>'
   +'<div class="card"><h3>Abenteuer-Guide</h3><div class="muted">Entdecke die App Schritt für Schritt oder empfiehl sie weiter.</div><button class="btn f" onclick="startGuide()">Guide starten</button><button class="btn" onclick="openShare()">App empfehlen</button></div>'
   +'<div class="card"><h3>Support</h3><div style="font-size:18px;font-weight:700">'+NAME+'</div><div class="muted" style="margin-top:6px">Telefon</div><div style="font-weight:700;direction:ltr;text-align:left">'+PHONE+'</div><div class="muted" style="margin-top:6px">E-Mail</div><div style="font-weight:700">'+EMAIL+'</div><a class="btn a" href="tel:'+PHONE+'">Anrufen</a><a class="btn f" href="mailto:'+EMAIL+'">E-Mail schreiben</a></div>'
-  +'<div class="muted" style="text-align:center;margin:8px 0 20px">B2 ÖSD · Version Web 3.2.1</div>';
+  +'<div class="muted" style="text-align:center;margin:8px 0 20px">B2 ÖSD · Version Web 6.2.1</div>';
 }
 function bindSettings(){
   document.querySelectorAll('input[name=th]').forEach(r=>r.onchange=()=>{S.theme=+r.value;save();applyTheme()});
