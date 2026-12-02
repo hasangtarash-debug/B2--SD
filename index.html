@@ -377,7 +377,7 @@ const TABS=[["today","Heute"],["cards","Üben"],["dict","Wörterbuch"]];
 function route(){
   const h=(location.hash||"#/today").slice(2).split("/");const p=h[0];
   let title="B2 ÖSD",back=false,html="",after=null;
-  if(p==="day"){const r=viewDay(+h[1]);return r}
+  if(p==="day"){const r=viewDay(+h[1],h[2]);return r}
   if(p==="unlock"){back=true;title="Vollversion";html=viewUnlock()}
   else if(p==="flash"||p==="flashdue"||p==="flashid"){return viewFlash(p,h[1])}
   else if(p==="quiz"){return viewQuiz()}
@@ -449,24 +449,36 @@ function goBack(){if(history.length>1)history.back();else location.hash="#/today
 // ---------- Heute
 function viewToday(){
   const n=N(),off=offset(),day=today(),d=DAYS[day-1],done=doneCount(day);
+  const left=KEYS.filter(k=>!isDone(day,k)),leftMin=left.reduce((t,k)=>t+minutes(d,k),0),due=dueList().length,locked=isLocked(day);
   let h="";
   if(off>n)h+='<div class="warn">Der '+n+'-Tage-Plan ist abgeschlossen. Gut gemacht!</div>';
   h+='<div class="card hero"><div class="small">'+(off>=1&&off<=n?"HEUTE":"TAG")+'</div><div class="big">Tag '+day+' von '+n+'</div>'
-   +'<div style="margin-top:8px;font-weight:700">Schwerpunkt: '+esc(d.focus)+'</div><div class="muted">'+esc(d.phase)+' · '+d.total+' Min. geplant</div>'
-   +'<div class="bar"><i style="width:'+done/6*100+'%"></i></div><div class="muted">'+done+' von 6 Bereichen erledigt</div>';
-  if(isLocked(day))h+='<div style="margin-top:12px">🔒 Ab Tag '+(FREE_DAYS+1)+' ist die Vollversion nötig.</div><a class="btn a" href="#/unlock">Vollversion freischalten · '+PRICE+'</a>';
-  h+='<a class="btn f" href="#/day/'+day+'">Aufgaben von Tag '+day+' öffnen</a></div>';
-  if(doneCount(day)<6&&day>1&&false){}
-  h+='<div class="card"><h3>Gesamtfortschritt</h3><div class="bar"><i style="width:'+fullDays()/n*100+'%"></i></div><div class="muted">'+fullDays()+' von '+n+' Tagen vollständig erledigt</div></div>';
-  {const pr=progressCards(),dn=dueList().length,sk=streak();
-   h+='<div class="card"><h3>Dein Lernen</h3><div style="font-weight:700">🔥 Serie: '+sk+(sk===1?" Tag":" Tage")+' in Folge</div><div class="muted">Karten gelernt: '+pr[0]+' von '+pr[1]+'</div><div class="muted" style="'+(dn?"color:var(--acct);font-weight:700":"")+'">'+(dn?"Zur Wiederholung fällig: "+dn+" Karten (Tab Karten)":"Keine Karten zur Wiederholung fällig")+'</div></div>'
-    ;}
-  h+='<div class="card"><h3>Vollversion</h3>'+(UNLOCKED?'<div class="muted" style="color:var(--okt)">✓ Freigeschaltet – alle Tage verfügbar</div>'
-   :'<div class="muted">Tag 1 ist kostenlos. Für alle weiteren Tage brauchst du die Vollversion ('+PRICE+', einmalig).</div><a class="btn" href="#/unlock">Freischalten</a>')+'</div>';
-  h+='<h3 id="plan" style="margin:6px 2px 10px">Lernplan · '+n+' Tage</h3>'+viewDays();
+   +'<div style="margin-top:8px;font-weight:700">Schwerpunkt: '+esc(d.focus)+'</div>'
+   +'<div class="bar"><i style="width:'+done/6*100+'%"></i></div>';
+  if(locked){
+    h+='<div style="margin-top:12px">🔒 Ab Tag '+(FREE_DAYS+1)+' ist die Vollversion nötig.</div><a class="btn a" href="#/unlock">Vollversion freischalten · '+PRICE+'</a>';
+  }else if(left.length){
+    h+='<div class="muted">Noch offen: '+left.length+' von 6 Bereichen ('+leftMin+' Min.)</div>'
+     +'<a class="btn f" href="#/day/'+day+'/'+left[0]+'">Weiter mit: '+NAMES[KEYS.indexOf(left[0])]+'</a>';
+  }else{
+    h+='<div style="margin-top:10px;font-weight:700">Alle Aufgaben erledigt – gut gemacht!</div>';
+  }
+  h+='</div>';
+  if(!locked){
+    h+='<h3 style="margin:14px 2px 10px">Heute zu tun</h3>';
+    KEYS.forEach((k,i)=>{const ok=isDone(day,k);
+      h+='<a class="srow" href="#/day/'+day+'/'+k+'" style="'+(ok?"opacity:.6":"")+'"><i>'+(ok?"✓":"○")+'</i><div><b>'+NAMES[i]+'</b><span class="m">'+minutes(d,k)+' Min.</span></div></a>'});
+    if(due)h+='<a class="srow" href="#/flashdue"><i>🔁</i><div><b>Fällige Karten wiederholen ('+due+')</b></div></a>';
+  }
+  {const pr=progressCards(),sk=streak();
+   h+='<div class="card" style="margin-top:6px"><h3>Dein Lernen</h3><div style="font-weight:700">🔥 Serie: '+sk+(sk===1?" Tag":" Tage")+' in Folge</div>'
+    +'<div class="muted">Karten gelernt: '+pr[0]+' von '+pr[1]+'</div>'
+    +'<div class="muted">'+fullDays()+' von '+n+' Tagen vollständig erledigt</div>'
+    +'<div class="bar"><i style="width:'+fullDays()/n*100+'%"></i></div></div>';}
+  if(!UNLOCKED)h+='<div class="card"><h3>Vollversion</h3><div class="muted">Tag 1 ist kostenlos. Für alle weiteren Tage brauchst du die Vollversion ('+PRICE+', einmalig).</div><a class="btn" href="#/unlock">Freischalten</a></div>';
+  h+='<details id="plan" style="margin-top:8px"><summary style="font-weight:700;padding:10px 2px;cursor:pointer">Lernplan · '+n+' Tage</summary>'+viewDays()+'</details>';
   return h;
 }
-
 
 // ---------- C1 · C2
 let C1G=null;
@@ -502,7 +514,7 @@ function viewDays(){
 }
 
 // ---------- Tag
-function viewDay(day){
+function viewDay(day,fk){
   if(!day||day<1)day=1;if(day>N())day=N();
   if(isLocked(day)){location.replace("#/unlock");return}
   const d=DAYS[day-1],dn=doneCount(day);
@@ -523,6 +535,7 @@ function viewDay(day){
   render("Tag "+day+" von "+N(),true,h,null);
   document.querySelectorAll(".cb").forEach(cb=>cb.onchange=()=>{setDone(day,cb.dataset.k,cb.checked);const c=doneCount(day);$("#pb").style.width=c/6*100+"%";$("#pt").textContent=c+" von 6 Bereichen erledigt"});
   document.querySelectorAll(".sec .hd").forEach(hd=>hd.onclick=e=>{if(e.target.classList.contains("cb"))return;hd.parentNode.classList.toggle("closed")});
+  if(fk&&KEYS.includes(fk)){const el=document.querySelector('.sec[data-i="'+KEYS.indexOf(fk)+'"]');if(el){el.style.outline="2px solid var(--accent)";setTimeout(()=>el.scrollIntoView({block:"start"}),30)}}
   $("#pv").onclick=()=>location.replace("#/day/"+(day-1));
   $("#nx").onclick=()=>{location.replace(isLocked(day+1)?"#/unlock":"#/day/"+(day+1))};
 }
